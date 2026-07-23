@@ -2,10 +2,24 @@ import discord
 from discord import app_commands
 import requests
 import os
+import threading
+from flask import Flask
 
 FLESPI_TOKEN = os.environ["FLESPI_TOKEN"]
 DISCORD_TOKEN = os.environ["DISCORD_TOKEN"]
 
+# --- Mini serveur web pour Render + UptimeRobot ---
+app = Flask(__name__)
+
+@app.route('/')
+def home():
+    return "Bot actif"
+
+def run_web():
+    port = int(os.environ.get("PORT", 8080))
+    app.run(host="0.0.0.0", port=port)
+
+# --- Bot Discord ---
 intents = discord.Intents.default()
 client = discord.Client(intents=intents)
 tree = app_commands.CommandTree(client)
@@ -62,4 +76,7 @@ async def on_ready():
     await tree.sync()
     print(f"Bot connecté : {client.user}")
 
-client.run(DISCORD_TOKEN)
+# Lance le serveur web dans un thread séparé, puis le bot Discord
+if __name__ == "__main__":
+    threading.Thread(target=run_web).start()
+    client.run(DISCORD_TOKEN)
